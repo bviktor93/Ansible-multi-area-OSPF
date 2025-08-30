@@ -1,0 +1,92 @@
+---
+- hosts: R4
+
+  tasks:
+    - name: Configuring OSPF on R4
+      cisco.ios.ios_ospfv2:
+        config:
+          processes:
+            - process_id: 1
+              areas:
+                - area_id: "0"
+              network:
+              - address: 0.0.0.0
+                wildcard_bits: 255.255.255.255
+                area: 0
+              default_information:
+                originate: true
+                always: true
+                metric_type: 1
+                metric: 4
+              auto_cost:
+                reference_bandwidth: 100000
+
+- hosts: R3
+  tasks:
+    - name: Configuring OSPF on R3
+      cisco.ios.ios_ospfv2:
+        config:
+          processes:
+            - process_id: 1
+              areas:
+                - area_id: "0"
+              network:
+              - address: 0.0.0.0
+                wildcard_bits: 255.255.255.255
+                area: 0
+              auto_cost:
+                reference_bandwidth: 100000
+
+- hosts: R2
+  tasks:
+    - name: Configuring OSPF on R2
+      cisco.ios.ios_ospfv2:
+        config:
+          processes:
+            - process_id: 1
+              areas:
+              - area_id: "0"
+              - area_id: "1"
+                nssa:
+                  no_summary: true
+                  set: true
+              network:
+              - address: 10.0.23.0
+                wildcard_bits: 0.0.0.255
+                area: 0
+              - address: 2.2.2.2
+                wildcard_bits: 0.0.0.0
+                area: 0
+              - address: 10.0.12.0
+                wildcard_bits: 0.0.0.255
+                area: 1
+              auto_cost:
+                reference_bandwidth: 100000
+
+- hosts: R1
+  tasks:
+    - name: Configuring OSPF on R1
+      cisco.ios.ios_ospfv2:
+        config:
+          processes:
+            - process_id: 1
+              areas:
+              - area_id: "1"
+                nssa:
+                  set: true
+              network:
+              - address: 10.0.12.0
+                wildcard_bits: 0.0.0.255
+                area: 1
+              - address: 1.1.1.1
+                wildcard_bits: 0.0.0.0
+                area: 1
+              auto_cost:
+                reference_bandwidth: 100000
+        state: overridden        
+    - name: Redistributing connected routes on R1
+      cisco.ios.ios_config:
+        lines:
+          - router ospf 1
+          - redistribute connected subnets
+        parents: router ospf 1

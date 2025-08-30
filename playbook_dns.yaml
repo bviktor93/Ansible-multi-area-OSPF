@@ -1,0 +1,16 @@
+---
+- hosts: routers
+
+  tasks:
+    - name: Configuring NTP servers on all routers
+      cisco.ios.ios_ntp_global:
+        config:
+          servers:
+            - server: 199.99.99.99
+            - server: 201.1.1.1
+  tasks:
+    - name: Configuring DNS servers on all routers
+      cisco.ios.ios_system:
+        name_servers:
+          - 1.1.1.1
+          - 8.8.8.8
